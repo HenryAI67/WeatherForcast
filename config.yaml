@@ -1,0 +1,128 @@
+# =============================================================================
+# Unified Prediction Market Arbitrage Engine - Configuration
+# =============================================================================
+
+# === GENERAL ===
+mode: dry_run           # dry_run | live | paper
+scan_interval: 120      # seconds between full scans
+log_level: INFO
+db_path: trades.db
+
+# === PLATFORMS ===
+polymarket:
+  enabled: true
+  clob_host: https://clob.polymarket.com
+  gamma_host: https://gamma-api.polymarket.com
+  chain_id: 137
+  ws_url: wss://ws-subscriptions-clob.polymarket.com/ws/market
+
+kalshi:
+  enabled: true
+  api_host: https://api.elections.kalshi.com/trade-api/v2
+
+# === WEATHER STRATEGY ===
+weather:
+  enabled: true
+  min_edge: 0.08            # 8% minimum edge to trade
+  cities:
+    NYC:
+      lat: 40.7128
+      lon: -74.006
+      keywords: ["nyc", "new york", "manhattan", "central park"]
+    London:
+      lat: 51.5074
+      lon: -0.1278
+      keywords: ["london"]
+    Chicago:
+      lat: 41.8781
+      lon: -87.6298
+      keywords: ["chicago"]
+    Seoul:
+      lat: 37.5665
+      lon: 126.978
+      keywords: ["seoul"]
+  max_resolution_hours: 48
+  forecast_weights:
+    open_meteo: 0.6
+    nws: 0.4
+  divergence_threshold: 0.20
+  divergence_haircut: 0.80
+  modes:
+    ensemble_edge: true     # Mode A: model vs market
+    price_rules: true       # Mode B: gopfan2 style
+    ladder: false           # Mode C: multi-bucket
+    lag_exploit: false       # Mode D: post-update rush
+  price_rules:
+    buy_yes_below: 0.12
+    buy_no_above: 0.88
+    max_per_position: 1.00
+  ladder:
+    max_buckets: 5
+    max_total_cost: 0.85
+  lag_exploit:
+    min_bankroll: 500.00
+    min_prob_shift: 0.15
+    model_update_times_utc: ["00:00", "06:00", "12:00", "18:00"]
+    window_minutes: 30
+
+# === SUM-TO-ONE STRATEGY ===
+arb:
+  enabled: true
+  min_edge: 0.015           # 1.5% after fees
+  order_size: 5.00           # USD per leg
+  cross_platform: false      # disabled until canonical event matching is implemented
+  neg_risk: true
+  max_legs: 15
+  fill_timeout_seconds: 30
+  max_slippage_pct: 0.02
+
+# === RISK MANAGEMENT ===
+risk:
+  max_bet_per_trade: 5.00
+  max_bankroll_pct: 0.02
+  max_daily_loss_pct: 0.10
+  max_open_positions: 15
+  max_exposure_per_market: 10.00
+  max_global_exposure_pct: 0.50
+  max_slippage_pct: 0.02
+  killswitch_cooldown_hours: 6
+  min_liquidity_usd: 50
+  max_orderbook_pct: 0.50
+
+# === KELLY CRITERION ===
+kelly:
+  fraction: 0.5             # half-Kelly
+  min_bet: 0.50
+  max_bet: 5.00
+
+# === POSITION MANAGEMENT ===
+positions:
+  exit_target_pct: 0.85     # sell at 85% of fair value for capital recycling
+  stale_check_interval: 300  # check open positions every 5 min
+  auto_exit: true
+
+# === MONITORING ===
+telegram:
+  enabled: true
+  daily_summary_hour: 8     # AEST
+  pre_sleep_check_hour: 23  # AEST
+  alert_on_trade: true
+  alert_on_error: true
+  alert_on_killswitch: true
+
+# === ADVANCED ENHANCEMENTS ===
+enhancements:
+  # Bayesian probability update using historical accuracy
+  bayesian_update: true
+  historical_accuracy_window_days: 30
+
+  # Orderbook imbalance signal (if bid >> ask, price likely to rise)
+  orderbook_imbalance: true
+  imbalance_threshold: 2.0   # bid/ask ratio threshold
+
+  # Time-decay: near resolution, reduce divergence haircut (NOT multiply above 1.0)
+  time_decay_boost: true
+
+  # Correlation tracking (reduce position size when markets are correlated)
+  correlation_tracking: true
+  max_correlated_exposure: 0.15  # 15% of bankroll in correlated markets

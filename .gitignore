@@ -1,0 +1,11 @@
+.env
+*.pem
+trades.db
+__pycache__/
+*.pyc
+bot_env/
+.venv/
+*.log
+.pytest_cache/
+.DS_Store
+.claude/
